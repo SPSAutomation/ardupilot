@@ -804,6 +804,8 @@ class ChibiOSHWDef(hwdef.HWDef):
         elif mcu_series.startswith('STM32L4') and self.mcu_type.startswith('STM32L4R'):
             # STM32L4PLUS
             return [4] * (self.get_config('FLASH_SIZE_KB', type=int)//4)
+        elif mcu_series.startswith('STM32G4') and self.intdefines.get('STM32G4_FLASH_SINGLE_BANK', 0):
+            return [4] * (self.get_config('FLASH_SIZE_KB', type=int)//4)
         elif (mcu_series.startswith('STM32F105') or
               mcu_series.startswith('STM32F3') or
               mcu_series.startswith('STM32G4') or

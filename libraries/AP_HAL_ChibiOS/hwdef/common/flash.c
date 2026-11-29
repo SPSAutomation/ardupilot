@@ -140,8 +140,15 @@ static const uint32_t flash_memmap[STM32_FLASH_NPAGES] = { KB(32), KB(32), KB(32
 #define STM32_FLASH_NPAGES (BOARD_FLASH_SIZE/2)
 #define STM32_FLASH_FIXED_PAGE_SIZE 2
 #elif defined(STM32G4)
+#if defined(STM32G4_FLASH_SINGLE_BANK) && STM32G4_FLASH_SINGLE_BANK
+// Category 3 G4 devices with DBANK=0 use contiguous 4 KiB pages.
+#define STM32_FLASH_NPAGES (BOARD_FLASH_SIZE/4)
+#define STM32_FLASH_FIXED_PAGE_SIZE 4
+#define STM32_FLASH_NBANKS 1
+#else
 #define STM32_FLASH_NPAGES (BOARD_FLASH_SIZE/2)
 #define STM32_FLASH_FIXED_PAGE_SIZE 2
+#endif
 #elif defined(STM32L4PLUS)
 #define STM32_FLASH_NPAGES (BOARD_FLASH_SIZE/4)
 #define STM32_FLASH_FIXED_PAGE_SIZE 4 
@@ -581,7 +588,7 @@ bool stm32_flash_erasepage(uint32_t page)
     FLASH->CR |= FLASH_CR_STRT;
 #elif defined(STM32G4)
     FLASH->CR = FLASH_CR_PER;
-#ifdef FLASH_CR_BKER_Pos
+#if defined(FLASH_CR_BKER_Pos) && (!defined(STM32G4_FLASH_SINGLE_BANK) || !STM32G4_FLASH_SINGLE_BANK)
     /*
       we assume dual bank mode, we set the bottom 7 bits of the page
       into PNB and the 8th bit into BKER
