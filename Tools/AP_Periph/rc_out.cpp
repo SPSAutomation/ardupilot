@@ -112,6 +112,12 @@ void AP_Periph_FW::rcout_esc(int16_t *rc, uint8_t num_channels)
 
 void AP_Periph_FW::rcout_srv_unitless(uint8_t actuator_id, const float command_value)
 {
+#if AP_PERIPH_WAND_ENABLED
+    if (wand.handle_actuator(actuator_id, command_value)) {
+        // taken as a wand axis rate demand, not an output position
+        return;
+    }
+#endif
 #if HAL_PWM_COUNT > 0
     const SRV_Channel::Function function = SRV_Channel::Function(SRV_Channel::k_rcin1 + actuator_id - 1);
     SRV_Channels::set_output_norm(function, command_value);

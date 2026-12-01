@@ -770,6 +770,12 @@ const AP_Param::Info AP_Periph_FW::var_info[] = {
     GOBJECT(battery_bms, "BMS_",  BatteryBMS),
 #endif
 
+#if AP_PERIPH_WAND_ENABLED
+    // @Group: WAND
+    // @Path: wand.cpp
+    GOBJECT(wand, "WAND",  WandHead),
+#endif
+
     AP_VAREND
 };
 

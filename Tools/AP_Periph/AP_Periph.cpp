@@ -516,6 +516,9 @@ void AP_Periph_FW::update()
     if (now - fiftyhz_last_update_ms >= 20) {
         // update at 50Hz
         fiftyhz_last_update_ms = now;
+#if AP_PERIPH_WAND_ENABLED
+        wand_update();
+#endif
 #if AP_PERIPH_NOTIFY_ENABLED
         notify.update();
 #endif

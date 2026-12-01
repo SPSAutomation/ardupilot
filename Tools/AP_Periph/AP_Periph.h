@@ -41,6 +41,7 @@
 #include "rc_in.h"
 #include "batt_balance.h"
 #include "battery_tag.h"
+#include "wand.h"
 #include "battery_bms.h"
 #include "actuator_telem.h"
 #include "networking.h"
@@ -429,6 +430,11 @@ public:
 
 #if AP_PERIPH_BATTERY_BMS_ENABLED
     BatteryBMS battery_bms;
+#endif
+
+#if AP_PERIPH_WAND_ENABLED
+    void wand_update();
+    WandHead wand;
 #endif
 
 #if AP_PERIPH_ACTUATOR_TELEM_ENABLED
