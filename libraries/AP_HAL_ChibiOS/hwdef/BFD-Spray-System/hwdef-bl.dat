@@ -10,11 +10,14 @@ OSCILLATOR_HZ 0
 # bootloader is installed at zero offset
 FLASH_RESERVE_START_KB 0
 
-# 32Kb for bootloader (16 pages) and 2 Kb for storage (1 page)
-FLASH_BOOTLOADER_LOAD_KB 36
+# 32 KiB bootloader and two 4 KiB storage pages
+FLASH_BOOTLOADER_LOAD_KB 40
 
 # Flash size
 FLASH_SIZE_KB 256
+
+# STM32G474CC: DBANK=0 for contiguous 256 KiB flash.
+define STM32G4_FLASH_SINGLE_BANK 1
 
 # setup build for a peripheral firmware
 env AP_PERIPH 1
