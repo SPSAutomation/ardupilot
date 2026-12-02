@@ -50,6 +50,18 @@
 extern const HAL_SITL &hal;
 #else
 extern const AP_HAL::HAL &hal;
+
+/*
+  the hardware revision defaults to APJ_BOARD_ID so that a tool can tell
+  which firmware is compatible with this hardware. a board carrying its own
+  hardware revision can declare it in hwdef.dat instead
+ */
+#ifndef AP_PERIPH_HW_VERSION_MAJOR
+#define AP_PERIPH_HW_VERSION_MAJOR (APJ_BOARD_ID >> 8)
+#endif
+#ifndef AP_PERIPH_HW_VERSION_MINOR
+#define AP_PERIPH_HW_VERSION_MINOR (APJ_BOARD_ID & 0xFF)
+#endif
 #endif
 
 extern AP_Periph_FW periph;
@@ -198,10 +210,8 @@ void AP_Periph_FW::handle_get_node_info(CanardInstance* canard_instance,
 
     readUniqueID(pkt.hardware_version.unique_id);
 
-    // use hw major/minor for APJ_BOARD_ID so we know what fw is
-    // compatible with this hardware
-    pkt.hardware_version.major = APJ_BOARD_ID >> 8;
-    pkt.hardware_version.minor = APJ_BOARD_ID & 0xFF;
+    pkt.hardware_version.major = AP_PERIPH_HW_VERSION_MAJOR;
+    pkt.hardware_version.minor = AP_PERIPH_HW_VERSION_MINOR;
 
     if (g.serial_number > 0) {
         hal.util->snprintf((char*)pkt.name.data, sizeof(pkt.name.data), "%s(%u)", CAN_APP_NODE_NAME, (unsigned)g.serial_number);

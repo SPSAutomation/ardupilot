@@ -19,8 +19,13 @@
 // the following line is parsed by the autotest scripts
 #define FIRMWARE_VERSION 4,8,0,FIRMWARE_VERSION_TYPE_DEV
 
+// a board may declare its own firmware revision in hwdef.dat
+#ifndef FW_MAJOR
 #define FW_MAJOR 4
+#endif
+#ifndef FW_MINOR
 #define FW_MINOR 8
+#endif
 #define FW_PATCH 0
 #define FW_TYPE FIRMWARE_VERSION_TYPE_DEV
 
