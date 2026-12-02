@@ -62,3 +62,10 @@ define AP_RELAY_ENABLED 1
 
 # articulated spray wand head controller
 define AP_PERIPH_WAND_ENABLED 1
+
+# report hardware and firmware revision 1.0 over DroneCAN, rather than
+# defaulting the hardware revision to the inherited APJ_BOARD_ID
+define AP_PERIPH_HW_VERSION_MAJOR 1
+define AP_PERIPH_HW_VERSION_MINOR 0
+define FW_MAJOR 1
+define FW_MINOR 0
