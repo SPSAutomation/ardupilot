@@ -104,3 +104,7 @@ define AP_PERIPH_HW_VERSION_MAJOR 1
 define AP_PERIPH_HW_VERSION_MINOR 0
 define FW_MAJOR 1
 define FW_MINOR 0
+
+# the wand head must respond to commands regardless of the vehicle's
+# safety switch, so do not follow the safety state the FC broadcasts
+define AP_PERIPH_RCOUT_FOLLOW_SAFETY_ENABLED 0
