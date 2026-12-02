@@ -31,14 +31,6 @@
 
 extern const AP_HAL::HAL &hal;
 
-/*
-  a node whose outputs must run regardless of the vehicle's safety switch
-  can decline to follow the safety state broadcast by the flight controller
- */
-#ifndef AP_PERIPH_RCOUT_FOLLOW_SAFETY_ENABLED
-#define AP_PERIPH_RCOUT_FOLLOW_SAFETY_ENABLED 1
-#endif
-
 void AP_Periph_FW::rcout_init()
 {
 #if AP_PERIPH_SAFETY_SWITCH_ENABLED
@@ -158,13 +150,11 @@ void AP_Periph_FW::rcout_srv_PWM(uint8_t actuator_id, const float command_value)
 
 void AP_Periph_FW::rcout_handle_safety_state(uint8_t safety_state)
 {
-#if AP_PERIPH_RCOUT_FOLLOW_SAFETY_ENABLED
     if (safety_state == 255) {
         hal.rcout->force_safety_off();
     } else {
         hal.rcout->force_safety_on();
     }
-#endif
     rcout_has_new_data_to_update = true;
 }
 
