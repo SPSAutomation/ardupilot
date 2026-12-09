@@ -266,11 +266,24 @@ void AP_Periph_FW::spray_system_handle_gx16extender_info_message(CanardInstance 
     /* Ensure that enough time has passed since the last message of this type and rebroadcast */
     if (AP_HAL::millis() - last_generator_telem_timestamp >= (1000 / GENERATOR_TELEMETRY_RATE_HZ))
     {
+        /* GX16ExtenderInfo (47 bytes) always spans multiple CAN frames, so transfer->payload_head
+         * only holds the first few bytes; the rest lives in payload_middle/payload_tail. Decode and
+         * re-encode into a flat buffer instead of forwarding payload_head/payload_len directly, which
+         * read past the head buffer and rebroadcast garbage trailing bytes. */
+        com_aeronavics_GX16ExtenderInfo msg;
+        if (com_aeronavics_GX16ExtenderInfo_decode(transfer, &msg)) {
+            /* Failed to decode message */
+            return;
+        }
+
+        uint8_t buffer[COM_AERONAVICS_GX16EXTENDERINFO_MAX_SIZE];
+        uint32_t total_size = com_aeronavics_GX16ExtenderInfo_encode(&msg, buffer, !periph.canfdout());
+
         canard_broadcast(COM_AERONAVICS_GX16EXTENDERINFO_SIGNATURE,
                     COM_AERONAVICS_GX16EXTENDERINFO_ID,
                     CANARD_TRANSFER_PRIORITY_LOW,
-                    transfer->payload_head,
-                    transfer->payload_len);
+                    buffer,
+                    total_size);
 
         last_generator_telem_timestamp = AP_HAL::millis();
     }
