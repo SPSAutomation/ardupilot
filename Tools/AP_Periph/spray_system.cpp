@@ -8,12 +8,13 @@
 
 #define GENERATOR_TELEMETRY_RATE_HZ 2
 
-// Physical CAN interface indices (instance.index as set in processRx()). hwdef.dat has
-// "CAN_ORDER 2 1", which makes instance.index 0 map to physical CAN2 and instance.index 1 map to
-// physical CAN1. The GX16 generator extender is wired to CAN1; CAN2 is the shared bus to the other
-// spray board.
-#define GENERATOR_CAN_IFACE  1 /* CAN1 */
-#define SHARED_BUS_CAN_IFACE 0 /* CAN2 */
+// Minimum time an identical GX16ExtenderCtrl payload is suppressed for after being relayed. This
+// board's outgoing broadcasts always go out both CAN interfaces (CANARD_MULTI_IFACE is off), so a
+// relayed message also leaks back out onto the bus it was received from. With two spray boards on
+// that shared bus, each board's relay looks like a fresh command to the other, which would relay it
+// right back, forever. Suppressing an exact-repeat relay for a short window breaks that loop without
+// adding latency to a genuinely new/changed command.
+#define CONTROL_RELAY_DEDUP_MS 100
 
 void AP_Periph_FW::spray_system_init()
 {
@@ -270,15 +271,6 @@ void AP_Periph_FW::spray_system_handle_schedule_routine_message(CanardInstance *
 void AP_Periph_FW::spray_system_handle_gx16extender_info_message(CanardInstance * canard_instance,
                                                                 CanardRxTransfer * transfer)
 {
-    /* Only forward telemetry that actually arrived on the generator's dedicated CAN link. Filtering
-     * by bus (rather than transfer->source_node_id) keeps working if the generator's node ID changes,
-     * and stops a peer spray board's own rebroadcast of this same message (which would arrive on the
-     * shared bus, not the generator bus) from being mistaken for a fresh message and re-forwarded
-     * again, which would otherwise create a forwarding loop between the two boards. */
-    if (last_rx_can_iface != GENERATOR_CAN_IFACE) {
-        return;
-    }
-
     /* Ensure that enough time has passed since the last message of this type and rebroadcast */
     if (AP_HAL::millis() - last_generator_telem_timestamp >= (1000 / GENERATOR_TELEMETRY_RATE_HZ))
     {
@@ -308,13 +300,23 @@ void AP_Periph_FW::spray_system_handle_gx16extender_info_message(CanardInstance 
 void AP_Periph_FW::spray_system_handle_gx16extender_control_message(CanardInstance* instance,
                                                                      CanardRxTransfer* transfer)
 {
-    /* Only relay control commands that actually arrived on the shared bus (CAN2), i.e. CAN2->CAN1.
-     * Without this, a peer spray board's own relayed copy of this message (which this board would
-     * also hear on CAN2) looks identical to a fresh command and would get relayed again, creating a
-     * forwarding loop between the two boards. */
-    if (last_rx_can_iface != SHARED_BUS_CAN_IFACE) {
+    /* Suppress relaying an exact-repeat of the last payload within CONTROL_RELAY_DEDUP_MS. This
+     * message is always single-frame (COM_AERONAVICS_GX16EXTENDERCTRL_MAX_SIZE is 2 bytes), so
+     * transfer->payload_head always holds the full payload and a raw memcmp is safe. */
+    static uint8_t last_payload[COM_AERONAVICS_GX16EXTENDERCTRL_MAX_SIZE];
+    static uint16_t last_payload_len = UINT16_MAX; // sentinel: nothing relayed yet
+    static uint32_t last_relay_ms;
+
+    const uint32_t now_ms = AP_HAL::millis();
+    if (transfer->payload_len == last_payload_len &&
+        memcmp(transfer->payload_head, last_payload, last_payload_len) == 0 &&
+        now_ms - last_relay_ms < CONTROL_RELAY_DEDUP_MS) {
         return;
     }
+
+    last_payload_len = MIN(transfer->payload_len, sizeof(last_payload));
+    memcpy(last_payload, transfer->payload_head, last_payload_len);
+    last_relay_ms = now_ms;
 
     /* Rebroadcast control message to generator */
     canard_broadcast(COM_AERONAVICS_GX16EXTENDERCTRL_SIGNATURE,

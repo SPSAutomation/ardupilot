@@ -1399,13 +1399,6 @@ void AP_Periph_FW::processRx(void)
             rx_frame.iface_id = instance.index;
 #endif
 
-#if AP_PERIPH_BFD_SPRAY_SYSTEM_ENABLED
-            // record which physical interface this frame arrived on; onTransferReceived/handle_CanMsg
-            // run synchronously inside canardHandleRxFrame() below, so handlers can read this to tell
-            // which bus a transfer came from (CanardRxTransfer itself carries no interface info)
-            last_rx_can_iface = instance.index;
-#endif
-
             const int16_t res = canardHandleRxFrame(&dronecan.canard, &rx_frame, timestamp);
 #if HAL_ENABLE_SENDING_STATS
             if (res == -CANARD_ERROR_RX_MISSED_START) {
