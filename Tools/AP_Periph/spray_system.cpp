@@ -8,6 +8,11 @@
 
 #define GENERATOR_TELEMETRY_RATE_HZ 2
 
+// Physical CAN interface index the GX16 generator extender is wired to (instance.index as set in
+// processRx()). hwdef.dat has "CAN_ORDER 2 1", which makes instance.index 0 map to physical CAN2 and
+// instance.index 1 map to physical CAN1. The generator is wired to CAN1, so this is 1.
+#define GENERATOR_CAN_IFACE 1
+
 void AP_Periph_FW::spray_system_init()
 {
     spray_system.init(spray_system_send_routine_complete_message);
@@ -263,6 +268,15 @@ void AP_Periph_FW::spray_system_handle_schedule_routine_message(CanardInstance *
 void AP_Periph_FW::spray_system_handle_gx16extender_info_message(CanardInstance * canard_instance,
                                                                 CanardRxTransfer * transfer)
 {
+    /* Only forward telemetry that actually arrived on the generator's dedicated CAN link. Filtering
+     * by bus (rather than transfer->source_node_id) keeps working if the generator's node ID changes,
+     * and stops a peer spray board's own rebroadcast of this same message (which would arrive on the
+     * shared bus, not the generator bus) from being mistaken for a fresh message and re-forwarded
+     * again, which would otherwise create a forwarding loop between the two boards. */
+    if (last_rx_can_iface != GENERATOR_CAN_IFACE) {
+        return;
+    }
+
     /* Ensure that enough time has passed since the last message of this type and rebroadcast */
     if (AP_HAL::millis() - last_generator_telem_timestamp >= (1000 / GENERATOR_TELEMETRY_RATE_HZ))
     {
