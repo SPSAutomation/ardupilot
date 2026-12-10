@@ -8,10 +8,12 @@
 
 #define GENERATOR_TELEMETRY_RATE_HZ 2
 
-// Physical CAN interface index the GX16 generator extender is wired to (instance.index as set in
-// processRx()). hwdef.dat has "CAN_ORDER 2 1", which makes instance.index 0 map to physical CAN2 and
-// instance.index 1 map to physical CAN1. The generator is wired to CAN1, so this is 1.
-#define GENERATOR_CAN_IFACE 1
+// Physical CAN interface indices (instance.index as set in processRx()). hwdef.dat has
+// "CAN_ORDER 2 1", which makes instance.index 0 map to physical CAN2 and instance.index 1 map to
+// physical CAN1. The GX16 generator extender is wired to CAN1; CAN2 is the shared bus to the other
+// spray board.
+#define GENERATOR_CAN_IFACE  1 /* CAN1 */
+#define SHARED_BUS_CAN_IFACE 0 /* CAN2 */
 
 void AP_Periph_FW::spray_system_init()
 {
@@ -306,6 +308,14 @@ void AP_Periph_FW::spray_system_handle_gx16extender_info_message(CanardInstance 
 void AP_Periph_FW::spray_system_handle_gx16extender_control_message(CanardInstance* instance,
                                                                      CanardRxTransfer* transfer)
 {
+    /* Only relay control commands that actually arrived on the shared bus (CAN2), i.e. CAN2->CAN1.
+     * Without this, a peer spray board's own relayed copy of this message (which this board would
+     * also hear on CAN2) looks identical to a fresh command and would get relayed again, creating a
+     * forwarding loop between the two boards. */
+    if (last_rx_can_iface != SHARED_BUS_CAN_IFACE) {
+        return;
+    }
+
     /* Rebroadcast control message to generator */
     canard_broadcast(COM_AERONAVICS_GX16EXTENDERCTRL_SIGNATURE,
         COM_AERONAVICS_GX16EXTENDERCTRL_ID,
