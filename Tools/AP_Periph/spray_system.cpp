@@ -8,11 +8,13 @@
 
 #define GENERATOR_TELEMETRY_RATE_HZ 2
 
-// Physical CAN interface indices (instance.index as set in processRx()). hwdef.dat has
-// "CAN_ORDER 2 1", which makes instance.index 0 map to physical CAN2 and instance.index 1 map to
-// physical CAN1 (confirmed by tracing ChibiOS::CANIface's default-constructor index assignment
-// against HAL_CAN_BASE_LIST). The GX16 generator extender is wired to CAN1; CAN2 is the shared bus
-// to the other spray board.
+// Physical CAN interface indices used to restrict which bus a relay is transmitted out of (via
+// canard_broadcast()'s iface_mask). hwdef.dat has "CAN_ORDER 2 1", which makes instance.index 0 map
+// to physical CAN2 and instance.index 1 map to physical CAN1 (confirmed by tracing
+// ChibiOS::CANIface's default-constructor index assignment against HAL_CAN_BASE_LIST). The GX16
+// generator extender is wired to CAN1; CAN2 is the shared bus to the other spray board. Which node a
+// relay is *accepted from* is a separate check, done via SPRAY_GEN_ID/SPRAY_FC_ID below rather than
+// by bus, since CanardRxTransfer carries no interface information at all.
 #define GENERATOR_CAN_IFACE  1 /* CAN1 */
 #define SHARED_BUS_CAN_IFACE 0 /* CAN2 */
 
@@ -271,12 +273,11 @@ void AP_Periph_FW::spray_system_handle_schedule_routine_message(CanardInstance *
 void AP_Periph_FW::spray_system_handle_gx16extender_info_message(CanardInstance * canard_instance,
                                                                 CanardRxTransfer * transfer)
 {
-    /* Only relay telemetry that actually arrived on the generator's dedicated CAN link (CAN1), and
-     * send the relay only out CAN2 (the shared bus). Without the destination restriction, this
-     * board's broadcasts go out every CAN interface by default, including back onto CAN1 toward the
-     * generator; with two spray boards on the shared bus, the other board hearing this on CAN2 would
-     * otherwise be indistinguishable from a fresh message and would relay it right back. */
-    if (last_rx_can_iface != GENERATOR_CAN_IFACE) {
+    /* Only relay telemetry that genuinely came from the generator extender unit, and send the relay
+     * only out CAN2 (the shared bus). canard_broadcast() always stamps the relaying node's own node
+     * ID as source, so a peer spray board's relay of this same message is never mistaken for a fresh
+     * one here - it would carry the peer's node ID, not SPRAY_GEN_ID. */
+    if (transfer->source_node_id != spray_system.get_generator_node_id()) {
         return;
     }
 
@@ -310,10 +311,9 @@ void AP_Periph_FW::spray_system_handle_gx16extender_info_message(CanardInstance 
 void AP_Periph_FW::spray_system_handle_gx16extender_control_message(CanardInstance* instance,
                                                                      CanardRxTransfer* transfer)
 {
-    /* Only relay control commands that actually arrived on the shared bus (CAN2), and send the
-     * relay only out CAN1 (the generator's dedicated link) - CAN2->CAN1 only, mirroring the info
-     * handler's CAN1->CAN2 restriction. */
-    if (last_rx_can_iface != SHARED_BUS_CAN_IFACE) {
+    /* Only relay control commands that genuinely came from the flight controller, and send the
+     * relay only out CAN1 (the generator's dedicated link). */
+    if (transfer->source_node_id != spray_system.get_fc_node_id()) {
         return;
     }
 

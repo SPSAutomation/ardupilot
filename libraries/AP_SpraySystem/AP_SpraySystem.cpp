@@ -419,5 +419,19 @@ const AP_Param::GroupInfo AP_SpraySystem::var_info[] = {
         // @RebootRequired: True
         AP_GROUPINFO("PUMP_IDLE", 5, AP_SpraySystem, _pump_idle, 1600),
 
+        // @Param: GEN_ID
+        // @DisplayName: Generator extender CAN node ID
+        // @Description: GX16ExtenderInfo telemetry is only relayed if it arrives from this CAN node ID
+        // @User Standard
+        // @RebootRequired: False
+        AP_GROUPINFO("GEN_ID", 6, AP_SpraySystem, _generator_node_id, 26),
+
+        // @Param: FC_ID
+        // @DisplayName: Flight controller CAN node ID
+        // @Description: GX16ExtenderCtrl commands are only relayed if it arrives from this CAN node ID
+        // @User Standard
+        // @RebootRequired: False
+        AP_GROUPINFO("FC_ID", 7, AP_SpraySystem, _fc_node_id, 10),
+
         AP_GROUPEND
 };

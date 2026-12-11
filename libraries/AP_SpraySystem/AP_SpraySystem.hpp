@@ -184,6 +184,18 @@ public:
      */
     int64_t get_time_offset_ms();
 
+    /**
+     * @brief Returns the CAN node ID that GX16ExtenderInfo telemetry is only
+     * accepted from (the generator extender unit)
+     */
+    uint8_t get_generator_node_id() { return uint8_t(_generator_node_id.get()); }
+
+    /**
+     * @brief Returns the CAN node ID that GX16ExtenderCtrl commands are only
+     * accepted from (the flight controller)
+     */
+    uint8_t get_fc_node_id() { return uint8_t(_fc_node_id.get()); }
+
     static const struct AP_Param::GroupInfo     var_info[];
 
 private:
@@ -247,6 +259,8 @@ private:
     AP_Float _i_gain;
     AP_Float _d_gain;
     AP_Int16 _pump_idle;
+    AP_Int8 _generator_node_id;
+    AP_Int8 _fc_node_id;
 
     float last_p_gain{0};
     float last_i_gain{0};

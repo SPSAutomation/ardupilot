@@ -245,7 +245,6 @@ public:
     uint32_t last_spray_system_update_ms{0};
     uint64_t last_sync_rx_timestamp{0};
     uint64_t last_generator_telem_timestamp{0};
-    uint8_t last_rx_can_iface{0}; // physical CAN interface the current CAN frame was received on, set by processRx()
 #endif
 
 #if AP_PERIPH_IMU_ENABLED
